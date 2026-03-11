@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stima Arboreto — Cicli Fittizi Vm</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0f1117;--surface:#181c27;--border:#2a2f3e;--accent:#e8a020;--red:#e63946;--green:#2dc653;--blue:#3a86ff;--gold:#f5c518;--text:#e2e8f0;--muted:#8892a4;--header-bg:#1e2333;--purple:#b48eff;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;min-height:100vh;padding:2rem 1rem}
+  .wrapper{max-width:1150px;margin:0 auto}
+  header{margin-bottom:2rem}
+  .header-top{border-left:4px solid var(--accent);padding-left:1.2rem;margin-bottom:.4rem}
+  header h1{font-family:'IBM Plex Mono',monospace;font-size:1.35rem;font-weight:700;color:var(--accent);letter-spacing:.05em;text-transform:uppercase}
+  header h2{font-family:'IBM Plex Mono',monospace;font-size:1rem;font-weight:600;color:#b0bfd0;letter-spacing:.04em;margin-top:.2rem}
+  header p{font-size:.82rem;color:var(--muted);margin-top:.4rem;padding-left:1.4rem}
+  .formula-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.9rem 1.4rem;margin-bottom:1.4rem;display:flex;align-items:center;gap:1.4rem;flex-wrap:wrap}
+  .formula-label{font-size:.7rem;letter-spacing:.07em;color:var(--muted);font-family:'IBM Plex Mono',monospace;white-space:nowrap}
+  .formula-text{font-family:'IBM Plex Mono',monospace;font-size:.95rem;color:var(--text);line-height:2;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;gap:2px;vertical-align:middle;margin:0 .2rem}
+  .frac .num{padding-bottom:2px}
+  .frac .den{border-top:1px solid var(--text);padding-top:3px}
+  .bracket{border:1px solid var(--border);border-radius:4px;padding:.2rem .8rem;background:rgba(255,255,255,.03)}
+  .controls{display:flex;align-items:center;gap:1.1rem;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1rem 1.4rem;margin-bottom:1.4rem;flex-wrap:wrap}
+  .controls label{font-family:'IBM Plex Mono',monospace;font-size:.8rem;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
+  .ctrl-group{display:flex;align-items:center;gap:.55rem}
+  .ctrl-group input[type=range]{-webkit-appearance:none;appearance:none;width:150px;height:4px;background:var(--border);border-radius:2px;outline:none;cursor:pointer}
+  .ctrl-group input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--bg);box-shadow:0 0 6px rgba(232,160,32,.5)}
+  .ctrl-group input[type=number]{background:var(--bg);border:1px solid var(--border);color:var(--accent);font-family:'IBM Plex Mono',monospace;font-size:.9rem;font-weight:700;padding:.28rem .4rem;border-radius:4px;width:72px;text-align:center}
+  .ctrl-sep{width:1px;height:28px;background:var(--border);margin:0 .1rem}
+  .badge{font-family:'IBM Plex Mono',monospace;font-size:1.05rem;font-weight:700;background:rgba(58,134,255,.1);border:1px solid rgba(58,134,255,.3);border-radius:4px;padding:.15rem .5rem;min-width:32px;text-align:center;color:var(--blue)}
+  .btn-reset{font-family:'IBM Plex Mono',monospace;font-size:.7rem;font-weight:600;letter-spacing:.05em;color:var(--muted);background:transparent;border:1px solid var(--border);border-radius:4px;padding:.3rem .7rem;cursor:pointer;transition:all .15s;margin-left:auto}
+  .btn-reset:hover{color:var(--text);border-color:var(--accent);background:rgba(232,160,32,.07)}
+  .result-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.4rem}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.85rem 1rem}
+  .card-label{font-size:.67rem;letter-spacing:.04em;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-bottom:.32rem;line-height:1.5}
+  .card-value{font-family:'IBM Plex Mono',monospace;font-size:1.1rem;font-weight:700}
+  .card-value.accent{color:var(--accent)}.card-value.red{color:var(--red)}.card-value.green{color:var(--green)}.card-value.blue{color:var(--blue)}.card-value.purple{color:var(--purple)}
+  .card.vm-card{border-color:var(--green);box-shadow:0 0 14px rgba(45,198,83,.15)}
+  .table-scroll{overflow-x:auto;border-radius:8px;border:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse;font-family:'IBM Plex Mono',monospace;font-size:.8rem}
+  thead tr{background:var(--header-bg)}
+  thead th{padding:.65rem .7rem;text-align:right;font-size:.68rem;letter-spacing:.04em;color:var(--muted);border-bottom:2px solid var(--border);line-height:1.4;white-space:nowrap}
+  thead th:nth-child(1),thead th:nth-child(2),thead th:nth-child(3){text-align:center}
+  thead th:nth-child(4),thead th:nth-child(5){text-align:left}
+  tbody tr{border-bottom:1px solid var(--border);transition:background .12s}
+  tbody tr:hover{background:rgba(255,255,255,.025)}
+  tbody td{padding:.48rem .7rem;text-align:right;vertical-align:middle}
+  tbody td:nth-child(1),tbody td:nth-child(2),tbody td:nth-child(3){text-align:center}
+  .phase-initial{background:rgba(0,0,0,.55)}
+  .phase-giovinezza{background:rgba(245,197,24,.06)}
+  .phase-maturita{background:rgba(45,198,83,.04)}
+  .phase-senescenza{background:rgba(127,186,0,.05)}
+  .row-m0{background:rgba(58,134,255,.15)!important;border-left:3px solid var(--blue)}
+  .row-m1{background:rgba(58,134,255,.10)!important;border-left:3px solid var(--blue)}
+  .row-wrap{border-top:3px solid var(--purple)!important}
+  tbody td.prod-cell,tbody td.spese-cell{text-align:left!important;padding:0!important}
+  .cell-input{width:100%;background:transparent;border:none;outline:none;font-family:'IBM Plex Mono',monospace;font-size:.8rem;font-weight:600;padding:.48rem .7rem;text-align:left;cursor:text;transition:background .12s}
+  .cell-input.prod-input{color:var(--gold)}
+  .cell-input.spese-input{color:var(--text);font-weight:400}
+  .cell-input:hover{background:rgba(255,255,255,.04)}
+  .cell-input:focus{background:rgba(255,255,255,.07);box-shadow:inset 0 -2px 0 var(--accent)}
+  .cell-input.edited{box-shadow:inset 0 -1px 0 rgba(232,160,32,.4)}
+  .prsp-neg{color:var(--red);font-weight:700}.prsp-pos{color:var(--green);font-weight:700}
+  .acc-neg{color:var(--red)}.acc-pos{color:var(--text)}
+  tfoot td{padding:.6rem .7rem;font-family:'IBM Plex Mono',monospace;font-size:.8rem;font-weight:600}
+  .tot-row{background:var(--header-bg)!important;border-top:2px solid var(--border)}
+  .det-row{background:var(--surface)!important;border-top:1px solid var(--border)}
+  .vm-row{background:rgba(45,198,83,.06)!important;border-top:2px solid var(--green)}
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <div class="header-top">
+      <h1>Stima Arboreti da Frutto</h1>
+      <h2>Stima Anno Intermedio &mdash; V<sub><i>m</i></sub> &nbsp;|&nbsp; Procedimento Cicli Fittizi</h2>
+    </div>
+    <p>Ciclo fittizio da <i>m</i> a <i>m</i>+<i>n</i>: anni del ciclo reale da <i>m</i> a <i>N</i>, poi ricomincia da 0 fino a <i>m</i>. Non compare V<sub>0</sub>.</p>
+  </header>
+  <div class="formula-box">
+    <span class="formula-label">Formula</span>
+    <span class="formula-text">
+      V<sub><i>m</i></sub> &nbsp;=&nbsp;
+      <span class="bracket">
+        &Sigma; ricavi<sub><i>m</i>&rarr;<i>m</i>+<i>n</i></sub> &minus; &Sigma; spese<sub><i>m</i>&rarr;<i>m</i>+<i>n</i></sub>
+      </span>
+      &nbsp;&middot;&nbsp;
+      <span class="frac"><span class="num">1</span><span class="den"><i>q</i><sup><i>n</i></sup> &minus; 1</span></span>
+      &nbsp;&nbsp;
+      <span style="color:var(--muted);font-size:.75rem">
+        V<sub>ss</sub> = &Sigma;(Pr&minus;Sp)<sub><i>k</i></sub>&middot;<i>q</i><sup><i>n</i>&minus;<i>k</i></sup>
+      </span>
+    </span>
+  </div>
+  <div class="controls">
+    <label><i>r</i></label>
+    <div class="ctrl-group">
+      <input type="range" id="rSlider" min="0.5" max="15" step="0.5" value="4">
+      <input type="number" id="rInput" min="0.1" max="30" step="0.5" value="4">
+      <span style="color:var(--muted);font-size:.8rem">%</span>
+    </div>
+    <div class="ctrl-sep"></div>
+    <label>Anno stima (<i>m</i>)</label>
+    <div class="ctrl-group">
+      <input type="range" id="mSlider" min="0" max="19" step="1" value="12">
+      <span class="badge" id="mValue">12</span>
+    </div>
+    <button class="btn-reset" id="btnReset">&#8635; Ripristina</button>
+  </div>
+  <div class="result-cards">
+    <div class="card">
+      <div class="card-label">V<sub>ss</sub> = &Sigma; accumulazioni<br><span style="font-size:.6rem">&Sigma;(Pr&minus;Sp)&middot;<i>q</i><sup><i>n</i></sup></span></div>
+      <div class="card-value accent" id="cardVss">-</div>
+    </div>
+    <div class="card">
+      <div class="card-label"><i>q</i><sup><i>n</i></sup> &minus; 1<br><span style="font-size:.6rem">(denominatore)</span></div>
+      <div class="card-value purple" id="cardDenom">-</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Totale Pr&minus;Sp<br><span style="font-size:.6rem">(non capitaliz.)</span></div>
+      <div class="card-value blue" id="cardRaw">-</div>
+    </div>
+    <div class="card vm-card">
+      <div class="card-label">V<sub><i>m</i></sub> &mdash; Valore arboreto<br>all'anno <i>m</i></div>
+      <div class="card-value green" id="cardVm">-</div>
+    </div>
+  </div>
+  <div class="table-scroll">
+    <table id="mainTable">
+      <thead>
+        <tr>
+          <th style="text-align:center">Riga</th>
+          <th style="text-align:center"><i>k</i><br><span style="font-size:.62rem;font-weight:400">(anno reale)</span></th>
+          <th style="text-align:center"><i>n</i><br><span style="font-size:.62rem;font-weight:400">(esponente)</span></th>
+          <th style="text-align:left">Prodotti<br><span style="font-size:.62rem;font-weight:400;color:var(--muted)">(Ricavi)</span></th>
+          <th style="text-align:left">Spese</th>
+          <th>Pr &minus; Sp</th>
+          <th><i>q</i><sup><i>n</i></sup><br><span style="font-size:.62rem;font-weight:400">(fattore)</span></th>
+          <th>Accumulazione<br><span style="font-size:.62rem;font-weight:400">(Pr&minus;Sp)&middot;<i>q</i><sup><i>n</i></sup></span></th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+      <tfoot id="tableFoot"></tfoot>
+    </table>
+  </div>
+</div>
+<script>
+var DEFAULTS=[
+  {anno:0,  tipoKey:'improduttivo',prod:0,    spese:8000},
+  {anno:1,  tipoKey:'improduttivo',prod:0,    spese:4000},
+  {anno:2,  tipoKey:'improduttivo',prod:0,    spese:2000},
+  {anno:3,  tipoKey:'giovinezza',  prod:5800, spese:3500},
+  {anno:4,  tipoKey:'giovinezza',  prod:5900, spese:3500},
+  {anno:5,  tipoKey:'giovinezza',  prod:6300, spese:3500},
+  {anno:6,  tipoKey:'maturita',    prod:6900, spese:3500},
+  {anno:7,  tipoKey:'maturita',    prod:6900, spese:3500},
+  {anno:8,  tipoKey:'maturita',    prod:6900, spese:3500},
+  {anno:9,  tipoKey:'maturita',    prod:6900, spese:3500},
+  {anno:10, tipoKey:'maturita',    prod:6900, spese:3500},
+  {anno:11, tipoKey:'maturita',    prod:6900, spese:3500},
+  {anno:12, tipoKey:'maturita',    prod:6900, spese:3500},
+  {anno:13, tipoKey:'maturita',    prod:6900, spese:3500},
+  {anno:14, tipoKey:'maturita',    prod:6900, spese:3500},
+  {anno:15, tipoKey:'maturita',    prod:6900, spese:3500},
+  {anno:16, tipoKey:'maturita',    prod:6900, spese:3500},
+  {anno:17, tipoKey:'maturita',    prod:6900, spese:3500},
+  {anno:18, tipoKey:'senescenza',  prod:6500, spese:3500},
+  {anno:19, tipoKey:'senescenza',  prod:6500, spese:3500},
+  {anno:20, tipoKey:'senescenza',  prod:6500, spese:3500}
+];
+var TIPO_ROW={improduttivo:'phase-initial',giovinezza:'phase-giovinezza',maturita:'phase-maturita',senescenza:'phase-senescenza'};
+var N=20;
+var DATA=DEFAULTS.map(function(r){return Object.assign({},r);});
+var currentR=4,currentM=12;
+
+function fmt(v,d){if(v===null||v===undefined)return '';return v.toLocaleString('it-IT',{minimumFractionDigits:0,maximumFractionDigits:d!==undefined?d:6});}
+function fmtC(v){if(v===null||v===undefined)return '';return v.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function parseInput(s){var v=parseFloat(s.replace(/\s/g,'').replace(',','.'));return isNaN(v)?0:v;}
+
+function makeEditCell(annoReale,field){
+  var td=document.createElement('td');
+  td.className=field==='prod'?'prod-cell':'spese-cell';
+  var inp=document.createElement('input');
+  inp.type='text';
+  inp.className='cell-input '+(field==='prod'?'prod-input':'spese-input');
+  var isImprod=DATA[annoReale].tipoKey==='improduttivo';
+  var value=DATA[annoReale][field];
+  inp.value=(field==='prod'&&isImprod)?'0':(value===0?'':fmt(value,0));
+  if(value!==DEFAULTS[annoReale][field])inp.classList.add('edited');
+  inp.addEventListener('focus',function(){var cur=DATA[annoReale][field];inp.value=(field==='prod'&&isImprod)?'0':(cur===0?'':String(cur));inp.select();});
+  inp.addEventListener('input',function(){
+    var v=inp.value.trim()===''?0:parseInput(inp.value);
+    DATA[annoReale][field]=v;
+    if(v===DEFAULTS[annoReale][field])inp.classList.remove('edited');else inp.classList.add('edited');
+    recalc();
+  });
+  inp.addEventListener('blur',function(){var v=DATA[annoReale][field];if(field==='prod'&&isImprod){inp.value='0';}else if(v===0){inp.value='';}else{inp.value=fmt(v,0);}});
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){inp.blur();}
+    if(e.key==='Escape'){DATA[annoReale][field]=DEFAULTS[annoReale][field];inp.value=(field==='prod'&&isImprod)?'0':fmt(DEFAULTS[annoReale][field],0);inp.classList.remove('edited');recalc();inp.blur();}
+  });
+  td.appendChild(inp);return td;
+}
+
+// Build the sequence for the fittizio cycle
+// First block (anni m+1..N, i=0..nm-1): n = N-1-i  → goes from N-1 down to m
+// Second block (anni 0..m,   i=nm..N):  n = m-(i-nm) → goes from m down to 0
+// n=m appears TWICE: last of first block (anno N) and first of second block (anno 0)
+// → same riga number, same n, same q^n
+function buildSeq(m){
+  var seq=[];
+  var anniFittizi=[];
+  for(var a=m+1;a<=N;a++) anniFittizi.push(a);
+  for(var a=0;a<=m;a++)   anniFittizi.push(a);
+
+  var nm=N-m; // length of first block
+  var rigaCounter=0;
+
+  for(var i=0;i<anniFittizi.length;i++){
+    var anno=anniFittizi[i];
+    var isLast=(i===anniFittizi.length-1);
+    var isWrap=(anno===0 && i>0);
+
+    // n_val: two-block formula
+    var n_val;
+    if(i < nm){
+      n_val = N-1-i;        // first block: N-1 down to m
+    } else {
+      n_val = m-(i-nm);     // second block: m down to 0
+    }
+    if(n_val<0) n_val=0;
+
+    // shareWithPrev: only the first row of second block (anno 0, i==nm)
+    var shareWithPrev=(i===nm);
+    if(!shareWithPrev) rigaCounter++;
+
+    seq.push({
+      anno:anno,
+      rigaNum:rigaCounter,
+      n_val:n_val,
+      isWrap:isWrap,
+      isLast:isLast,
+      shareWithPrev:shareWithPrev
+    });
+  }
+  return seq;
+}
+
+function recalc(){render(currentR,currentM,false);}
+
+function render(r,m,fullRebuild){
+  currentR=r;currentM=m;
+  if(fullRebuild===undefined)fullRebuild=true;
+  var q=1+r/100;
+  var n=N;
+  var qn=Math.pow(q,n);
+  var denom=qn-1;
+  var seq=buildSeq(m);
+
+  var tbody=document.getElementById('tableBody');
+  var tfoot=document.getElementById('tableFoot');
+
+  if(fullRebuild){
+    tbody.innerHTML='';
+
+    // Row 0: anno m (blue, no accum)
+    var tr0=document.createElement('tr');
+    tr0.className='row-m0';
+    tr0.setAttribute('data-idx','-1');
+    var tdR0=document.createElement('td');tdR0.textContent='0';tdR0.style.color='var(--muted)';tr0.appendChild(tdR0);
+    var tdK0=document.createElement('td');tdK0.textContent=m;tdK0.style.color='var(--blue)';tr0.appendChild(tdK0);
+    var tdN0=document.createElement('td');tdN0.textContent='—';tr0.appendChild(tdN0);
+    var tdP0=document.createElement('td');tr0.appendChild(tdP0);
+    var tdS0=document.createElement('td');tr0.appendChild(tdS0);
+    ['prsp','qnk','acc'].forEach(function(k){var td=document.createElement('td');td.textContent='—';tr0.appendChild(td);});
+    tbody.appendChild(tr0);
+
+    // Accum rows
+    var rigaCounter=0;
+    seq.forEach(function(entry,idx){
+      rigaCounter++;
+      var tr=document.createElement('tr');
+      tr.setAttribute('data-idx',idx);
+      tr.className=TIPO_ROW[DEFAULTS[entry.anno].tipoKey]||'';
+      if(entry.isLast) tr.classList.add('row-m1');
+      if(entry.isWrap) tr.classList.add('row-wrap');
+
+
+      // Riga
+      var tdR=document.createElement('td');
+      tdR.textContent=rigaCounter;
+      tdR.style.color='var(--muted)';
+      // Red if this row or next row shares n (the duplicate pair)
+      var nextSharesWithThis=(idx+1<seq.length && seq[idx+1].shareWithPrev);
+      tr.appendChild(tdR);
+
+      // k = anno reale
+      var tdK=document.createElement('td');
+      tdK.textContent=entry.anno;
+      if(entry.isLast) tdK.style.color='var(--blue)';
+      else if(entry.isWrap) tdK.style.color='var(--purple)';
+      tr.appendChild(tdK);
+
+      // n placeholder
+      var tdN=document.createElement('td');tdN.setAttribute('data-calc','n');tr.appendChild(tdN);
+
+      // Prod & Spese
+      tr.appendChild(makeEditCell(entry.anno,'prod'));
+      tr.appendChild(makeEditCell(entry.anno,'spese'));
+
+      ['prsp','qnk','acc'].forEach(function(kk){var td=document.createElement('td');td.setAttribute('data-calc',kk);tr.appendChild(td);});
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Recalculate
+  var rows=tbody.querySelectorAll('tr[data-idx]');
+  var vss=0,sumPrSp=0;
+
+  rows.forEach(function(tr){
+    var idx=parseInt(tr.getAttribute('data-idx'));
+    if(idx===-1) return; // skip m row
+
+    var entry=seq[idx];
+    var row=DATA[entry.anno];
+    var n_val=entry.n_val;
+    var factor=Math.pow(q,n_val);
+    var prSp=row.prod-row.spese;
+    var acc=prSp*factor;
+
+    vss+=acc;
+    sumPrSp+=prSp;
+
+    tr.querySelector('[data-calc=n]').textContent=n_val;
+    var prspTd=tr.querySelector('[data-calc=prsp]');
+    prspTd.textContent=fmt(prSp,0);
+    prspTd.className=prSp<0?'prsp-neg':'prsp-pos';
+    tr.querySelector('[data-calc=qnk]').textContent=fmt(factor,6);
+    var accTd=tr.querySelector('[data-calc=acc]');
+    accTd.textContent=fmtC(acc);
+    accTd.className=acc<0?'acc-neg':'acc-pos';
+  });
+
+  var vm=vss/denom;
+
+  // Cards
+  var vssEl=document.getElementById('cardVss');
+  vssEl.textContent=fmtC(vss);
+  vssEl.className='card-value '+(vss>=0?'accent':'red');
+  document.getElementById('cardDenom').textContent=fmt(denom,6);
+  var rawEl=document.getElementById('cardRaw');
+  rawEl.textContent=fmt(sumPrSp,0);
+  rawEl.className='card-value '+(sumPrSp>=0?'blue':'red');
+  document.getElementById('cardVm').textContent=fmtC(vm);
+
+  // Footer
+  tfoot.innerHTML='';
+  var lbl='text-align:right;color:var(--muted);font-size:.75rem;font-weight:400;';
+
+  var trT=document.createElement('tr');trT.className='tot-row';
+  trT.innerHTML=
+    '<td colspan="5" style="'+lbl+'">Totale Pr&minus;Sp (ciclo fittizio)</td>'+
+    '<td style="color:'+(sumPrSp>=0?'var(--green)':'var(--red)')+';text-align:right">'+fmt(sumPrSp,0)+'</td>'+
+    '<td></td>'+
+    '<td style="color:'+(vss>=0?'var(--accent)':'var(--red)')+';text-align:right">'+fmtC(vss)+'</td>';
+  tfoot.appendChild(trT);
+
+  var trD=document.createElement('tr');trD.className='det-row';
+  trD.innerHTML=
+    '<td colspan="6" style="'+lbl+'">V<sub>ss</sub>='+fmtC(vss)+' &nbsp;|&nbsp; <i>r</i>='+r+'% &nbsp;|&nbsp; <i>m</i>='+m+' &nbsp;|&nbsp; <i>n</i>='+n+'</td>'+
+    '<td style="'+lbl+'"><i>q</i><sup><i>n</i></sup>&minus;1 =</td>'+
+    '<td style="text-align:right;color:var(--purple)">'+fmt(denom,6)+'</td>';
+  tfoot.appendChild(trD);
+
+  var trVm=document.createElement('tr');trVm.className='vm-row';
+  trVm.innerHTML=
+    '<td colspan="5" style="'+lbl+'">V<sub><i>m</i></sub> = V<sub>ss</sub> / (<i>q</i><sup><i>n</i></sup>&minus;1) = '+fmtC(vss)+' / '+fmt(denom,6)+'</td>'+
+    '<td colspan="2" style="'+lbl+'">Ciclo fittizio: anno '+m+' &rarr; '+(m+n)+'</td>'+
+    '<td style="color:var(--green);font-weight:800;font-size:1rem;text-align:right">'+fmtC(vm)+'</td>';
+  tfoot.appendChild(trVm);
+}
+
+var rSlider=document.getElementById('rSlider');
+var rInput=document.getElementById('rInput');
+var mSlider=document.getElementById('mSlider');
+var mValue=document.getElementById('mValue');
+rSlider.addEventListener('input',function(){rInput.value=rSlider.value;render(parseFloat(rSlider.value),currentM,true);});
+rInput.addEventListener('input',function(){var v=parseFloat(rInput.value);if(isNaN(v))return;v=Math.max(0.1,Math.min(30,v));rSlider.value=Math.min(15,v);render(v,currentM,true);});
+mSlider.addEventListener('input',function(){var mv=parseInt(mSlider.value);mValue.textContent=mv;render(currentR,mv,true);});
+document.getElementById('btnReset').addEventListener('click',function(){DATA=DEFAULTS.map(function(r){return Object.assign({},r);});render(currentR,currentM,true);});
+render(4,12,true);
+</script>
+</body>
+</html>

@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stima Arboreti da Frutto</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0f1117; --surface:#181c27; --border:#2a2f3e;
+    --accent:#e8a020; --red:#e63946; --green:#2dc653;
+    --blue:#3a86ff; --gold:#f5c518; --text:#e2e8f0;
+    --muted:#8892a4; --header-bg:#1e2333;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;min-height:100vh;padding:2rem 1rem}
+  .wrapper{max-width:1220px;margin:0 auto}
+
+  header{margin-bottom:2rem}
+  .header-top{border-left:4px solid var(--accent);padding-left:1.2rem;margin-bottom:.4rem}
+  header h1{font-family:'IBM Plex Mono',monospace;font-size:1.35rem;font-weight:700;color:var(--accent);letter-spacing:.05em;text-transform:uppercase}
+  header h2{font-family:'IBM Plex Mono',monospace;font-size:1rem;font-weight:600;color:#b0bfd0;letter-spacing:.04em;margin-top:.2rem}
+  header p{font-size:.82rem;color:var(--muted);margin-top:.4rem;padding-left:1.4rem}
+
+  .controls{display:flex;align-items:center;gap:1.5rem;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1rem 1.5rem;margin-bottom:2rem;flex-wrap:wrap}
+  .controls label{font-family:'IBM Plex Mono',monospace;font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .rate-group{display:flex;align-items:center;gap:.8rem}
+  .rate-group input[type=range]{-webkit-appearance:none;appearance:none;width:200px;height:4px;background:var(--border);border-radius:2px;outline:none;cursor:pointer}
+  .rate-group input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--bg);box-shadow:0 0 8px rgba(232,160,32,.5)}
+  .rate-group input[type=number]{background:var(--bg);border:1px solid var(--border);color:var(--accent);font-family:'IBM Plex Mono',monospace;font-size:1rem;font-weight:700;padding:.3rem .5rem;border-radius:4px;width:75px;text-align:center}
+
+  .btn-reset{font-family:'IBM Plex Mono',monospace;font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);background:transparent;border:1px solid var(--border);border-radius:4px;padding:.35rem .8rem;cursor:pointer;transition:all .15s;margin-left:auto}
+  .btn-reset:hover{color:var(--text);border-color:var(--accent);background:rgba(232,160,32,.07)}
+
+  .summary-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:2rem}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1rem 1.2rem}
+  .card-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-bottom:.4rem}
+  .card-value{font-family:'IBM Plex Mono',monospace;font-size:1.25rem;font-weight:700}
+  .card-value.positive{color:var(--green)}.card-value.negative{color:var(--red)}.card-value.accent{color:var(--accent)}.card-value.bnv{color:var(--green)}
+
+  .table-scroll{overflow-x:auto;border-radius:8px;border:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse;font-family:'IBM Plex Mono',monospace;font-size:.8rem}
+  thead tr{background:var(--header-bg)}
+  thead th{padding:.7rem .65rem;text-align:right;font-size:.69rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);border-bottom:2px solid var(--border);line-height:1.45;white-space:nowrap}
+  thead th:nth-child(1),thead th:nth-child(2),thead th:nth-child(3){text-align:center}
+  thead th:nth-child(4),thead th:nth-child(5){text-align:left}
+
+  tbody tr{border-bottom:1px solid var(--border);transition:background .12s}
+  tbody td{padding:.5rem .65rem;text-align:right;vertical-align:middle}
+  tbody td:nth-child(1){text-align:center}
+  tbody td:nth-child(2),tbody td:nth-child(3){padding:0;text-align:center;vertical-align:middle}
+
+  .phase-initial   {background:rgba(0,0,0,.3)}
+  .phase-giovinezza{background:rgba(245,197,24,.04)}
+  .phase-maturita  {background:rgba(45,198,83,.04)}
+  .phase-senescenza{background:rgba(127,186,0,.04)}
+  .row-hl-blue{background:rgba(58,134,255,.1)!important;border-left:3px solid var(--blue)}
+  .row-hl-cyan{background:rgba(0,200,220,.06)!important}
+
+  .prsp-neg{color:var(--red);font-weight:700}.prsp-pos{color:var(--green);font-weight:700}
+  .acc-neg{color:var(--red);font-weight:700}.acc-pos{color:var(--text)}
+
+  /* ── Editable input cells ── */
+  tbody td.prod-cell,
+  tbody td.spese-cell {
+    text-align:left !important;
+    padding:0 !important;
+  }
+  .cell-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: .8rem;
+    font-weight: 600;
+    padding: .5rem .65rem;
+    text-align: left;
+    cursor: text;
+    transition: background .12s;
+  }
+  .cell-input.prod-input { color: var(--gold); }
+  .cell-input.spese-input { color: var(--text); font-weight: 400; }
+  .cell-input:hover { background: rgba(255,255,255,.04); }
+  .cell-input:focus {
+    background: rgba(255,255,255,.07);
+    outline: none;
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+  /* Edited cells get a subtle indicator */
+  .cell-input.edited { box-shadow: inset 0 -1px 0 rgba(232,160,32,.4); }
+
+  /* ── Group cells ── */
+  .group-td {
+    padding: 3px !important;
+    vertical-align: middle;
+    text-align: center !important;
+    position: relative;
+  }
+  .group-td.tipo-improduttivo { box-shadow: inset 0 0 0 2px #666;                     background:rgba(20,20,20,.5); }
+  .group-td.tipo-redcres      { box-shadow: inset 0 0 0 2px rgba(245,197,24,.75);      background:rgba(245,197,24,.07); }
+  .group-td.tipo-redcos       { box-shadow: inset 0 0 0 2px rgba(45,198,83,.75);       background:rgba(45,198,83,.07);  }
+  .group-td.tipo-reddec       { box-shadow: inset 0 0 0 2px rgba(127,186,0,.75);       background:rgba(127,186,0,.07);  }
+  .group-td.fase-improduttivo { box-shadow: inset 0 0 0 2px #666;                     background:rgba(20,20,20,.4); }
+  .group-td.fase-giovinezza   { box-shadow: inset 0 0 0 2px rgba(245,197,24,.8);       background:rgba(245,197,24,.09); }
+  .group-td.fase-maturita     { box-shadow: inset 0 0 0 2px rgba(45,198,83,.8);        background:rgba(45,198,83,.09);  }
+  .group-td.fase-senescenza   { box-shadow: inset 0 0 0 2px rgba(127,186,0,.8);        background:rgba(127,186,0,.09);  }
+
+  .group-box {
+    display:flex;align-items:center;justify-content:center;
+    width:100%;height:100%;
+    font-weight:700;font-size:.6rem;letter-spacing:.04em;line-height:1.3;
+    writing-mode:vertical-rl;text-orientation:mixed;transform:rotate(180deg);
+  }
+  .group-td.tipo-improduttivo .group-box{color:#aaa}
+  .group-td.tipo-redcres      .group-box{color:var(--gold)}
+  .group-td.tipo-redcos       .group-box{color:var(--green)}
+  .group-td.tipo-reddec       .group-box{color:#7fba00}
+  .group-td.fase-improduttivo .group-box{color:#aaa}
+  .group-td.fase-giovinezza   .group-box{color:var(--gold)}
+  .group-td.fase-maturita     .group-box{color:var(--green)}
+  .group-td.fase-senescenza   .group-box{color:#7fba00}
+
+  tfoot td{padding:.65rem .65rem;font-family:'IBM Plex Mono',monospace;font-size:.82rem;font-weight:700}
+  .totale-row{background:var(--header-bg)!important;border-top:2px solid var(--border)}
+  .bnv-row{background:var(--surface)!important;border-top:2px solid var(--green)}
+
+  @media(max-width:650px){.summary-cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="header-top">
+      <h1>Stima Arboreti da Frutto</h1>
+      <h2>Stima Terra Nuda &mdash; V<sub>0</sub></h2>
+    </div>
+    <p>Proiezione dei flussi di cassa capitalizzati &middot; Piano di accumulo finanziario</p>
+  </header>
+
+  <div class="controls">
+    <label>Saggio di interesse (r)</label>
+    <div class="rate-group">
+      <input type="range" id="rSlider" min="0.5" max="15" step="0.5" value="3">
+      <input type="number" id="rInput" min="0.1" max="30" step="0.5" value="3">
+      <span style="color:var(--muted);font-size:.85rem">%</span>
+    </div>
+    <button class="btn-reset" id="btnReset">&#8635; Ripristina valori</button>
+  </div>
+
+  <div class="summary-cards">
+    <div class="card">
+      <div class="card-label">Totale Pr-Sp (&Sigma;)</div>
+      <div class="card-value accent" id="sumPrSp">-</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Accumulazione Totale</div>
+      <div class="card-value" id="sumAccumul">-</div>
+    </div>
+    <div class="card">
+      <div class="card-label">V&#8320; &mdash; Valore Terra Nuda</div>
+      <div class="card-value bnv" id="bnvCard">-</div>
+    </div>
+  </div>
+
+  <div class="table-scroll">
+    <table id="mainTable">
+      <thead>
+        <tr>
+          <th style="text-align:center">Anno</th>
+          <th style="text-align:center">Tipo<br>reddito</th>
+          <th style="text-align:center">Fase</th>
+          <th style="text-align:left">Prodotti<br><span style="font-size:.63rem;font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0">(Ricavi)</span></th>
+          <th style="text-align:left">Spese</th>
+          <th style="background:rgba(232,160,32,.07);color:var(--accent)">Pr &minus; Sp</th>
+          <th>n</th>
+          <th>q<sup>n</sup> ovvero<br><span style="font-size:.64rem;font-weight:400;text-transform:none;letter-spacing:0">(1+r)<sup>n</sup></span></th>
+          <th>Accumulazione</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+      <tfoot id="tableFoot"></tfoot>
+    </table>
+  </div>
+</div>
+
+<script>
+// ── Default data (kept for reset) ────────────────────────────────────────────
+var DEFAULTS = [
+  {anno:0,  tipoKey:'improduttivo', faseKey:'improduttivo', prod:0,    spese:8000},
+  {anno:1,  tipoKey:null,           faseKey:null,           prod:0,    spese:4000},
+  {anno:2,  tipoKey:null,           faseKey:null,           prod:0,    spese:2000},
+  {anno:3,  tipoKey:'redcres',      faseKey:'giovinezza',   prod:5800, spese:3500},
+  {anno:4,  tipoKey:null,           faseKey:null,           prod:5900, spese:3500},
+  {anno:5,  tipoKey:null,           faseKey:null,           prod:6300, spese:3500},
+  {anno:6,  tipoKey:'redcos',       faseKey:'maturita',     prod:6900, spese:3500},
+  {anno:7,  tipoKey:null, faseKey:null, prod:6900, spese:3500},
+  {anno:8,  tipoKey:null, faseKey:null, prod:6900, spese:3500},
+  {anno:9,  tipoKey:null, faseKey:null, prod:6900, spese:3500},
+  {anno:10, tipoKey:null, faseKey:null, prod:6900, spese:3500},
+  {anno:11, tipoKey:null, faseKey:null, prod:6900, spese:3500},
+  {anno:12, tipoKey:null, faseKey:null, prod:6900, spese:3500},
+  {anno:13, tipoKey:null, faseKey:null, prod:6900, spese:3500},
+  {anno:14, tipoKey:null, faseKey:null, prod:6900, spese:3500},
+  {anno:15, tipoKey:null, faseKey:null, prod:6900, spese:3500},
+  {anno:16, tipoKey:null, faseKey:null, prod:6900, spese:3500},
+  {anno:17, tipoKey:null, faseKey:null, prod:6900, spese:3500},
+  {anno:18, tipoKey:'reddec', faseKey:'senescenza', prod:6500, spese:3500},
+  {anno:19, tipoKey:null, faseKey:null, prod:6500, spese:3500},
+  {anno:20, tipoKey:null, faseKey:null, prod:6500, spese:3500}
+];
+
+// Live data (editable)
+var DATA = DEFAULTS.map(function(r){ return Object.assign({},r); });
+
+var N = 20;
+
+var TIPO_LABEL = {
+  improduttivo:'redditi\nnegativi',
+  redcres:'reddito\npositivo\ncrescente',
+  redcos:'reddito\npositivo\ncostante',
+  reddec:'reddito\npositivo\ndecrescente'
+};
+var TIPO_CLS = {improduttivo:'tipo-improduttivo',redcres:'tipo-redcres',redcos:'tipo-redcos',reddec:'tipo-reddec'};
+var TIPO_ROW = {improduttivo:'phase-initial',redcres:'phase-giovinezza',redcos:'phase-maturita',reddec:'phase-senescenza'};
+var FASE_LABEL = {improduttivo:'improduttivo',giovinezza:'giovinezza',maturita:'maturit\u00e0',senescenza:'senescenza'};
+var FASE_CLS = {improduttivo:'fase-improduttivo',giovinezza:'fase-giovinezza',maturita:'fase-maturita',senescenza:'fase-senescenza'};
+
+function buildSpans(key){
+  var spans=[],i=0;
+  while(i<DATA.length){
+    if(DATA[i][key]!==null){
+      var k=DATA[i][key],start=i,cnt=1; i++;
+      while(i<DATA.length&&DATA[i][key]===null){cnt++;i++;}
+      spans.push({start:start,count:cnt,key:k});
+    } else i++;
+  }
+  return spans;
+}
+
+function buildMap(spans){
+  var m={};
+  spans.forEach(function(s,si){for(var i=s.start;i<s.start+s.count;i++)m[i]=si;});
+  return m;
+}
+
+function fmt(v,d){
+  if(v===null||v===undefined)return '';
+  return v.toLocaleString('it-IT',{minimumFractionDigits:0,maximumFractionDigits:d!==undefined?d:6});
+}
+function fmtC(v){
+  if(v===null||v===undefined)return '';
+  return v.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function parseInput(str){
+  // Accept both comma and dot as decimal separator, strip spaces
+  var s = str.replace(/\s/g,'').replace(',','.');
+  var v = parseFloat(s);
+  return isNaN(v) ? 0 : v;
+}
+
+function makeGroupTd(label,cls,rowSpan){
+  var td=document.createElement('td');
+  td.className='group-td '+cls;
+  td.rowSpan=rowSpan;
+  var box=document.createElement('div');
+  box.className='group-box';
+  box.textContent=label;
+  td.appendChild(box);
+  return td;
+}
+
+// Helper: is row i part of the improduttivo group?
+function isImproduttivo(i){
+  var tipoSpans = buildSpans('tipoKey');
+  var tipoMap   = buildMap(tipoSpans);
+  var tsi = tipoMap[i];
+  if(tsi === undefined) return false;
+  return tipoSpans[tsi].key === 'improduttivo';
+}
+
+// Make an editable input cell
+function makeEditCell(rowIdx, field, value, cssClass){
+  var td = document.createElement('td');
+  td.className = field==='prod' ? 'prod-cell' : 'spese-cell';
+
+  var inp = document.createElement('input');
+  inp.type = 'text';
+  inp.className = 'cell-input ' + (field==='prod' ? 'prod-input' : 'spese-input');
+  // Show 0 only if it's genuinely 0 (improduttivo), blank if no prod
+  inp.value = (field==='prod' && isImproduttivo(rowIdx)) ? '0' : (value===0 ? '' : fmt(value,0));
+
+  var defaultVal = DEFAULTS[rowIdx][field];
+  if(value !== defaultVal) inp.classList.add('edited');
+
+  inp.addEventListener('focus', function(){
+    // On focus: show raw number so user can freely edit/delete
+    var cur = DATA[rowIdx][field];
+    inp.value = cur === 0 ? '' : String(cur);
+    inp.select();
+  });
+
+  inp.addEventListener('input', function(){
+    // Live recalc as user types, treating empty as 0
+    var v = inp.value.trim() === '' ? 0 : parseInput(inp.value);
+    DATA[rowIdx][field] = v;
+    if(v === DEFAULTS[rowIdx][field]) inp.classList.remove('edited');
+    else inp.classList.add('edited');
+    recalc();
+  });
+
+  inp.addEventListener('blur', function(){
+    // On blur: format nicely, but keep blank if 0 and not improduttivo prod
+    var v = DATA[rowIdx][field];
+    if(field==='prod' && isImproduttivo(rowIdx)){
+      inp.value = '0';
+    } else if(field==='prod' && v===0){
+      inp.value = '';
+    } else {
+      inp.value = fmt(v, 0);
+    }
+  });
+
+  inp.addEventListener('keydown', function(e){
+    if(e.key==='Enter'){ inp.blur(); }
+    if(e.key==='Escape'){
+      DATA[rowIdx][field] = DEFAULTS[rowIdx][field];
+      var def = DEFAULTS[rowIdx][field];
+      inp.value = fmt(def, 0);
+      inp.classList.remove('edited');
+      recalc();
+      inp.blur();
+    }
+  });
+
+  td.appendChild(inp);
+  return td;
+}
+
+var currentR = 3;
+
+function recalc(){
+  render(currentR, false);
+}
+
+function render(r, fullRebuild){
+  currentR = r;
+  if(fullRebuild === undefined) fullRebuild = true;
+
+  var q   = 1 + r/100;
+  var qN  = Math.pow(q,N);
+  var tbody = document.getElementById('tableBody');
+  var tfoot = document.getElementById('tableFoot');
+
+  if(fullRebuild){
+    tbody.innerHTML='';
+    var tipoSpans = buildSpans('tipoKey');
+    var faseSpans = buildSpans('faseKey');
+    var tipoMap   = buildMap(tipoSpans);
+    var faseMap   = buildMap(faseSpans);
+    var tipoDone={}, faseDone={};
+
+    DATA.forEach(function(row,i){
+      var tsi=tipoMap[i], fsi=faseMap[i];
+      var tipoK=tsi!==undefined?tipoSpans[tsi].key:null;
+      var rowCls=tipoK?TIPO_ROW[tipoK]:'phase-initial';
+
+      var tr=document.createElement('tr');
+      tr.setAttribute('data-row',i);
+      tr.className=rowCls;
+      if(row.anno===10)tr.classList.add('row-hl-blue');
+      if(row.anno===8) tr.classList.add('row-hl-cyan');
+
+      // col1: Anno
+      var td=document.createElement('td');
+      td.textContent=row.anno; tr.appendChild(td);
+
+      // col2: Tipo reddito
+      if(tsi!==undefined&&!tipoDone[tsi]){
+        tipoDone[tsi]=1;
+        var sp=tipoSpans[tsi];
+        tr.appendChild(makeGroupTd(TIPO_LABEL[sp.key],TIPO_CLS[sp.key],sp.count));
+      } else if(tsi===undefined){
+        tr.appendChild(document.createElement('td'));
+      }
+
+      // col3: Fase
+      if(fsi!==undefined&&!faseDone[fsi]){
+        faseDone[fsi]=1;
+        var sp2=faseSpans[fsi];
+        tr.appendChild(makeGroupTd(FASE_LABEL[sp2.key],FASE_CLS[sp2.key],sp2.count));
+      } else if(fsi===undefined){
+        tr.appendChild(document.createElement('td'));
+      }
+
+      // col4: Prodotti (editable)
+      tr.appendChild(makeEditCell(i,'prod',row.prod));
+
+      // col5: Spese (editable)
+      tr.appendChild(makeEditCell(i,'spese',row.spese));
+
+      // col6–9: calculated (placeholders, filled by updateCalcCells)
+      ['prsp','n','qn','acc'].forEach(function(cls){
+        var td=document.createElement('td');
+        td.setAttribute('data-calc',cls);
+        tr.appendChild(td);
+      });
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Update calculated columns in all rows
+  var sumPS=0, sumAcc=0;
+  var rows = tbody.querySelectorAll('tr[data-row]');
+  rows.forEach(function(tr){
+    var i = parseInt(tr.getAttribute('data-row'));
+    var row = DATA[i];
+    var prSp = row.prod - row.spese;
+    var n    = N - row.anno;
+    var qn   = Math.pow(q,n);
+    var acc  = prSp * qn;
+    sumPS  += prSp;
+    sumAcc += acc;
+
+    tr.querySelector('[data-calc=prsp]').textContent = fmt(prSp,0);
+    tr.querySelector('[data-calc=prsp]').className   = prSp<0?'prsp-neg':'prsp-pos';
+    tr.querySelector('[data-calc=n]').textContent    = n;
+    tr.querySelector('[data-calc=qn]').textContent   = fmt(qn,9);
+    var accTd = tr.querySelector('[data-calc=acc]');
+    accTd.textContent = fmtC(acc);
+    accTd.className   = acc<0?'acc-neg':'acc-pos';
+  });
+
+  var bnv = sumAcc / (qN - 1);
+
+  // Cards
+  document.getElementById('sumPrSp').textContent = fmt(sumPS,0);
+  var el=document.getElementById('sumAccumul');
+  el.textContent=fmtC(sumAcc);
+  el.className='card-value '+(sumAcc>=0?'positive':'negative');
+  document.getElementById('bnvCard').textContent = fmtC(bnv);
+
+  // Footer
+  tfoot.innerHTML='';
+  var trT=document.createElement('tr'); trT.className='totale-row';
+  trT.innerHTML=
+    '<td colspan="5" style="text-align:right;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em">Totale &mdash; Pr&minus;Sp</td>'+
+    '<td style="color:var(--accent);text-align:right;font-size:.9rem">'+fmt(sumPS,0)+'</td>'+
+    '<td></td><td></td>'+
+    '<td style="color:'+(sumAcc>=0?'#2dc653':'#e63946')+';text-align:right;font-size:.9rem">'+fmtC(sumAcc)+'</td>';
+  tfoot.appendChild(trT);
+
+  var trB=document.createElement('tr'); trB.className='bnv-row';
+  trB.innerHTML=
+    '<td colspan="4" style="text-align:right;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em">r\u00a0=\u00a0'+r+'%\u00a0|\u00a0\u03a3Acc\u00a0/\u00a0((1+r)^'+N+'\u22121)</td>'+
+    '<td colspan="4" style="text-align:right;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em">V&#8320;\u00a0&mdash;\u00a0Valore finale terra nuda</td>'+
+    '<td style="color:var(--green);font-weight:800;font-size:1rem;text-align:right">'+fmtC(bnv)+'</td>';
+  tfoot.appendChild(trB);
+}
+
+// Controls
+var slider=document.getElementById('rSlider');
+var inp=document.getElementById('rInput');
+slider.addEventListener('input',function(){
+  inp.value=slider.value;
+  render(parseFloat(slider.value), false);
+});
+inp.addEventListener('input',function(){
+  var v=parseFloat(inp.value);
+  if(isNaN(v))return;
+  v=Math.max(0.1,Math.min(30,v));
+  slider.value=Math.min(15,v);
+  render(v, false);
+});
+
+// Reset button
+document.getElementById('btnReset').addEventListener('click',function(){
+  DATA = DEFAULTS.map(function(r){ return Object.assign({},r); });
+  render(currentR, true);
+});
+
+render(3, true);
+</script>
+</body>
+</html>
